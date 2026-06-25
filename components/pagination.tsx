@@ -1,3 +1,7 @@
+import {
+  buildCallLogsQueryString,
+  type CallLogsParams,
+} from "@/lib/call-logs-params";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -6,6 +10,7 @@ interface PaginationProps {
   totalPages: number;
   totalCount: number;
   pageSize: number;
+  params: CallLogsParams;
 }
 
 function PageButton({
@@ -40,6 +45,7 @@ export function Pagination({
   totalPages,
   totalCount,
   pageSize,
+  params,
 }: PaginationProps) {
   if (totalCount === 0) {
     return null;
@@ -47,9 +53,14 @@ export function Pagination({
 
   const start = (currentPage - 1) * pageSize + 1;
   const end = Math.min(currentPage * pageSize, totalCount);
-  const prevHref = currentPage > 1 ? `/?page=${currentPage - 1}` : "";
-  const nextHref =
-    currentPage < totalPages ? `/?page=${currentPage + 1}` : "";
+  const prevHref = buildCallLogsQueryString({
+    ...params,
+    page: currentPage - 1,
+  });
+  const nextHref = buildCallLogsQueryString({
+    ...params,
+    page: currentPage + 1,
+  });
 
   return (
     <div className="flex flex-col gap-3 border-t border-zinc-200 bg-zinc-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">

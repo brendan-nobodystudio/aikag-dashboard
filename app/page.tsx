@@ -1,10 +1,17 @@
 import { CallLogsSection } from "@/components/call-logs-section";
 import { Pagination } from "@/components/pagination";
 import { StatCard } from "@/components/stat-card";
+import {
+  applyCallLogsFilters,
+  applyCallLogsSort,
+} from "@/lib/call-logs-query";
+import {
+  hasActiveFilters,
+  parseCallLogsParams,
+} from "@/lib/call-logs-params";
 import { formatCurrency } from "@/lib/format";
 import {
   clampPage,
-  getPageFromParam,
   getPageRange,
   getTotalPages,
   PAGE_SIZE,
@@ -14,7 +21,7 @@ import type { Conversation } from "@/types/conversation";
 
 export const dynamic = "force-dynamic";
 
-async function getDashboardStats() {
+async function getDashboardStats(params: ReturnType<typeof parseCallLogsParams>) {
   const supabase = createServerClient();
 
   if (!supabase) {
@@ -25,12 +32,16 @@ async function getDashboardStats() {
     };
   }
 
-  const [countResult, costResult] = await Promise.all([
-    supabase
-      .from("aikag_conversations")
-      .select("*", { count: "exact", head: true }),
-    supabase.from("aikag_conversations").select("call_cost"),
-  ]);
+  let countQuery = supabase
+    .from("aikag_conversations")
+    .select("*", { count: "exact", head: true });
+
+  let costQuery = supabase.from("aikag_conversations").select("call_cost");
+
+  countQuery = applyCallLogsFilters(countQuery, params);
+  costQuery = applyCallLogsFilters(costQuery, params);
+
+  const [countResult, costResult] = await Promise.all([countQuery, costQuery]);
 
   if (countResult.error) {
     return {
@@ -60,7 +71,7 @@ async function getDashboardStats() {
   };
 }
 
-async function getCallLogsPage(page: number) {
+async function getCallLogsPage(params: ReturnType<typeof parseCallLogsParams>) {
   const supabase = createServerClient();
 
   if (!supabase) {
@@ -71,9 +82,13 @@ async function getCallLogsPage(page: number) {
     };
   }
 
-  const totalCountResult = await supabase
+  let totalCountQuery = supabase
     .from("aikag_conversations")
     .select("*", { count: "exact", head: true });
+
+  totalCountQuery = applyCallLogsFilters(totalCountQuery, params);
+
+  const totalCountResult = await totalCountQuery;
 
   if (totalCountResult.error) {
     return {
@@ -85,15 +100,17 @@ async function getCallLogsPage(page: number) {
 
   const totalCount = totalCountResult.count ?? 0;
   const totalPages = getTotalPages(totalCount);
-  const currentPage = clampPage(page, totalPages);
+  const currentPage = clampPage(params.page, totalPages);
   const { from, to } = getPageRange(currentPage, PAGE_SIZE, totalCount);
 
-  const { data, error } = await supabase
+  let dataQuery = supabase
     .from("aikag_conversations")
-    .select("*, aikag_users(phone_number)")
-    .order("call_start", { ascending: false, nullsFirst: false })
-    .order("created_at", { ascending: false })
-    .range(from, to);
+    .select("*, aikag_users(phone_number)");
+
+  dataQuery = applyCallLogsFilters(dataQuery, params);
+  dataQuery = applyCallLogsSort(dataQuery, params);
+
+  const { data, error } = await dataQuery.range(from, to);
 
   if (error) {
     return {
@@ -115,22 +132,23 @@ async function getCallLogsPage(page: number) {
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const { page: pageParam } = await searchParams;
-  const requestedPage = getPageFromParam(pageParam);
+  const rawParams = await searchParams;
+  const params = parseCallLogsParams(rawParams);
   const { url, key } = getSupabaseConfig();
 
   const [stats, pageData] = await Promise.all([
-    getDashboardStats(),
-    getCallLogsPage(requestedPage),
+    getDashboardStats(params),
+    getCallLogsPage(params),
   ]);
 
   const error = stats.error ?? pageData.error;
   const conversations = pageData.conversations;
   const totalCount = pageData.totalCount;
-  const currentPage = pageData.currentPage ?? requestedPage;
+  const currentPage = pageData.currentPage ?? params.page;
   const totalPages = pageData.totalPages ?? getTotalPages(totalCount);
+  const filtersActive = hasActiveFilters(params);
 
   return (
     <div className="min-h-full bg-zinc-50">
@@ -175,12 +193,20 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=${key ?? "your-anon-key"}`}
           <StatCard
             label="Total calls"
             value={stats.totalCalls.toLocaleString()}
-            hint="All conversations in the table"
+            hint={
+              filtersActive
+                ? "Matching current filters"
+                : "All conversations in the table"
+            }
           />
           <StatCard
             label="Total cost"
             value={formatCurrency(stats.totalCost)}
-            hint="Sum of call_cost across all calls"
+            hint={
+              filtersActive
+                ? "Sum of call_cost for filtered calls"
+                : "Sum of call_cost across all calls"
+            }
           />
         </section>
 
@@ -189,15 +215,17 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=${key ?? "your-anon-key"}`}
             <h2 className="text-lg font-semibold text-zinc-900">Call details</h2>
             <p className="text-sm text-zinc-500">
               {totalCount.toLocaleString()} record{totalCount === 1 ? "" : "s"}
+              {filtersActive ? " (filtered)" : ""}
             </p>
           </div>
           <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
-            <CallLogsSection conversations={conversations} />
+            <CallLogsSection conversations={conversations} params={params} />
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
               totalCount={totalCount}
               pageSize={PAGE_SIZE}
+              params={params}
             />
           </div>
         </section>

@@ -1,4 +1,9 @@
-import { getPageFromParam } from "@/lib/pagination";
+import {
+  DEFAULT_PAGE_SIZE,
+  getPageFromParam,
+  parsePageSizeParam,
+  type PageSizeOption,
+} from "@/lib/pagination";
 
 export type SortColumn =
   | "call_start"
@@ -10,6 +15,7 @@ export type SortDirection = "asc" | "desc";
 
 export interface CallLogsParams {
   page: number;
+  pageSize: PageSizeOption;
   from?: string;
   to?: string;
   minDuration?: number;
@@ -58,6 +64,7 @@ export function parseCallLogsParams(
 
   return {
     page: getPageFromParam(searchParams.page),
+    pageSize: parsePageSizeParam(searchParams.pageSize),
     from: parseDateParam(searchParams.from),
     to: parseDateParam(searchParams.to),
     minDuration: parseDurationParam(searchParams.minDuration),
@@ -74,6 +81,10 @@ export function buildCallLogsQueryString(
 
   if (params.page && params.page > 1) {
     searchParams.set("page", String(params.page));
+  }
+
+  if (params.pageSize && params.pageSize !== DEFAULT_PAGE_SIZE) {
+    searchParams.set("pageSize", String(params.pageSize));
   }
 
   if (params.from) {

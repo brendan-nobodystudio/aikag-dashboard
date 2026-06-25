@@ -1,4 +1,17 @@
-export const PAGE_SIZE = 10;
+export const DEFAULT_PAGE_SIZE = 10;
+export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
+
+export type PageSizeOption = (typeof PAGE_SIZE_OPTIONS)[number];
+
+export function parsePageSizeParam(value: string | undefined): PageSizeOption {
+  const parsed = Number(value);
+
+  if (PAGE_SIZE_OPTIONS.includes(parsed as PageSizeOption)) {
+    return parsed as PageSizeOption;
+  }
+
+  return DEFAULT_PAGE_SIZE;
+}
 
 export function getPageFromParam(pageParam: string | undefined): number {
   const parsed = Number(pageParam);
@@ -10,8 +23,8 @@ export function getPageFromParam(pageParam: string | undefined): number {
   return Math.floor(parsed);
 }
 
-export function getTotalPages(totalCount: number): number {
-  return Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+export function getTotalPages(totalCount: number, pageSize: number): number {
+  return Math.max(1, Math.ceil(totalCount / pageSize));
 }
 
 export function clampPage(page: number, totalPages: number): number {

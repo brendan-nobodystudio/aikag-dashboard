@@ -1,3 +1,4 @@
+import { PageSizeSelect } from "@/components/page-size-select";
 import {
   buildCallLogsQueryString,
   type CallLogsParams,
@@ -63,18 +64,21 @@ export function Pagination({
   });
 
   return (
-    <div className="flex flex-col gap-3 border-t border-zinc-200 bg-zinc-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm text-zinc-600">
-        Showing{" "}
-        <span className="font-medium text-zinc-900">
-          {start.toLocaleString()}–{end.toLocaleString()}
-        </span>{" "}
-        of{" "}
-        <span className="font-medium text-zinc-900">
-          {totalCount.toLocaleString()}
-        </span>{" "}
-        calls
-      </p>
+    <div className="flex flex-col gap-3 border-t border-zinc-200 bg-zinc-50 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+        <p className="text-sm text-zinc-600">
+          Showing{" "}
+          <span className="font-medium text-zinc-900">
+            {start.toLocaleString()}–{end.toLocaleString()}
+          </span>{" "}
+          of{" "}
+          <span className="font-medium text-zinc-900">
+            {totalCount.toLocaleString()}
+          </span>{" "}
+          calls
+        </p>
+        <PageSizeSelect params={params} />
+      </div>
 
       <div className="flex items-center gap-3">
         <PageButton href={prevHref} disabled={currentPage <= 1}>

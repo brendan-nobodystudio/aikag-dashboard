@@ -10,12 +10,7 @@ import {
   parseCallLogsParams,
 } from "@/lib/call-logs-params";
 import { formatCurrency } from "@/lib/format";
-import {
-  clampPage,
-  getPageRange,
-  getTotalPages,
-  PAGE_SIZE,
-} from "@/lib/pagination";
+import { clampPage, getPageRange, getTotalPages } from "@/lib/pagination";
 import { createServerClient, getSupabaseConfig } from "@/lib/supabase/server";
 import type { Conversation } from "@/types/conversation";
 
@@ -99,9 +94,13 @@ async function getCallLogsPage(params: ReturnType<typeof parseCallLogsParams>) {
   }
 
   const totalCount = totalCountResult.count ?? 0;
-  const totalPages = getTotalPages(totalCount);
+  const totalPages = getTotalPages(totalCount, params.pageSize);
   const currentPage = clampPage(params.page, totalPages);
-  const { from, to } = getPageRange(currentPage, PAGE_SIZE, totalCount);
+  const { from, to } = getPageRange(
+    currentPage,
+    params.pageSize,
+    totalCount,
+  );
 
   let dataQuery = supabase
     .from("aikag_conversations")
@@ -147,7 +146,8 @@ export default async function Home({
   const conversations = pageData.conversations;
   const totalCount = pageData.totalCount;
   const currentPage = pageData.currentPage ?? params.page;
-  const totalPages = pageData.totalPages ?? getTotalPages(totalCount);
+  const totalPages =
+    pageData.totalPages ?? getTotalPages(totalCount, params.pageSize);
   const filtersActive = hasActiveFilters(params);
 
   return (
@@ -224,7 +224,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=${key ?? "your-anon-key"}`}
               currentPage={currentPage}
               totalPages={totalPages}
               totalCount={totalCount}
-              pageSize={PAGE_SIZE}
+              pageSize={params.pageSize}
               params={params}
             />
           </div>

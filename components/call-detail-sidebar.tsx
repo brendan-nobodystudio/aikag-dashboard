@@ -38,12 +38,14 @@ export function CallDetailSidebar({
   }
 
   const phoneNumber = conversation.aikag_users?.phone_number;
+  const isChat = conversation.channel === "sms";
+  const typeLabel = isChat ? "Chat" : "Call";
 
   return (
     <>
       <button
         type="button"
-        aria-label="Close call details"
+        aria-label={`Close ${typeLabel.toLowerCase()} details`}
         className="fixed inset-0 z-40 bg-zinc-900/30 backdrop-blur-[1px]"
         onClick={onClose}
       />
@@ -51,7 +53,7 @@ export function CallDetailSidebar({
       <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-zinc-200 bg-white shadow-xl">
         <div className="flex items-start justify-between border-b border-zinc-200 px-6 py-5">
           <div>
-            <p className="text-sm font-medium text-zinc-500">Call details</p>
+            <p className="text-sm font-medium text-zinc-500">{typeLabel} details</p>
             <h3 className="mt-1 text-lg font-semibold text-zinc-900">
               {phoneNumber ?? "Unknown number"}
             </h3>
@@ -93,7 +95,9 @@ export function CallDetailSidebar({
 
         <div className="flex-1 overflow-y-auto px-6 py-5">
           <section className="mb-6">
-            <h4 className="text-sm font-semibold text-zinc-900">Call summary</h4>
+            <h4 className="text-sm font-semibold text-zinc-900">
+              {typeLabel} summary
+            </h4>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-700">
               {conversation.call_summary?.trim() || "No summary available."}
             </p>

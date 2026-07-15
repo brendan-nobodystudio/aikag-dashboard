@@ -3,7 +3,31 @@
 import { SortableHeader } from "@/components/sortable-header";
 import { formatCurrency, formatDateTime, formatDuration } from "@/lib/format";
 import type { CallLogsParams } from "@/lib/call-logs-params";
-import type { Conversation } from "@/types/conversation";
+import type { Conversation, ConversationChannel } from "@/types/conversation";
+
+const channelStyles: Record<ConversationChannel, string> = {
+  voice: "bg-sky-50 text-sky-700 ring-sky-600/20",
+  sms: "bg-violet-50 text-violet-700 ring-violet-600/20",
+};
+
+const channelLabels: Record<ConversationChannel, string> = {
+  voice: "Voice",
+  sms: "SMS",
+};
+
+function ChannelBadge({ channel }: { channel: ConversationChannel | null }) {
+  if (!channel) {
+    return <span className="text-zinc-400">—</span>;
+  }
+
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${channelStyles[channel]}`}
+    >
+      {channelLabels[channel]}
+    </span>
+  );
+}
 
 interface CallLogsTableProps {
   conversations: Conversation[];
@@ -68,6 +92,9 @@ export function CallLogsTable({
                 params={params}
               />
             </th>
+            <th className="px-4 py-3 text-left font-medium text-zinc-500">
+              Channel
+            </th>
             <th className="px-4 py-3 text-left font-medium">
               <SortableHeader label="Duration" column="duration" params={params} />
             </th>
@@ -101,6 +128,9 @@ export function CallLogsTable({
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-zinc-700">
                   {conversation.aikag_users?.phone_number ?? "—"}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3">
+                  <ChannelBadge channel={conversation.channel} />
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-zinc-700">
                   {formatDuration(conversation.duration)}

@@ -38,7 +38,7 @@ export function CallDetailSidebar({
   }
 
   const phoneNumber = conversation.aikag_users?.phone_number;
-  const isChat = conversation.channel === "sms";
+  const isChat = conversation.channel === "chat";
   const typeLabel = isChat ? "Chat" : "Call";
 
   return (

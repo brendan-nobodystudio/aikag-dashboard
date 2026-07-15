@@ -1,4 +1,4 @@
-export type ConversationChannel = "voice" | "sms";
+export type ConversationChannel = "voice" | "chat";
 export type ConversationStatus = "in_progress" | "completed" | "dropped";
 
 export interface AikagUser {

@@ -7,12 +7,12 @@ import type { Conversation, ConversationChannel } from "@/types/conversation";
 
 const channelStyles: Record<ConversationChannel, string> = {
   voice: "bg-sky-50 text-sky-700 ring-sky-600/20",
-  sms: "bg-violet-50 text-violet-700 ring-violet-600/20",
+  chat: "bg-violet-50 text-violet-700 ring-violet-600/20",
 };
 
 const channelLabels: Record<ConversationChannel, string> = {
   voice: "Voice",
-  sms: "SMS",
+  chat: "Chat",
 };
 
 function ChannelBadge({ channel }: { channel: ConversationChannel | null }) {
